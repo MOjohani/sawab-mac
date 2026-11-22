@@ -38,10 +38,16 @@ workflows:
 
       - name: Fetch Mac Installer Distribution certificate
         script: |
+          # Reuse an installer certificate made with our key, or create one.
+          CERT_DIR="$HOME/Library/MobileDevice/Certificates"
+          BEFORE=$(ls "$CERT_DIR"/*.p12 2>/dev/null | wc -l)
           app-store-connect certificates list --type MAC_INSTALLER_DISTRIBUTION \
-            --certificate-key=@file:/tmp/cert_key --save || \
-          app-store-connect certificates create --type MAC_INSTALLER_DISTRIBUTION \
-            --certificate-key=@file:/tmp/cert_key --save
+            --certificate-key=@file:/tmp/cert_key --save || true
+          AFTER=$(ls "$CERT_DIR"/*.p12 2>/dev/null | wc -l)
+          if [ "$AFTER" -le "$BEFORE" ]; then
+            app-store-connect certificates create --type MAC_INSTALLER_DISTRIBUTION \
+              --certificate-key=@file:/tmp/cert_key --save
+          fi
 
       - name: Add certificates to keychain
         script: keychain add-certificates
