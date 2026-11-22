@@ -33,16 +33,13 @@ struct MainView: View {
     @ObservedObject var model: AppModel
     @State private var sample = "hgsghl ugd;l"
 
-    private let brand = Color(red: 0.05, green: 0.46, blue: 0.43)
-
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             HStack(spacing: 12) {
-                Text("ص")
-                    .font(.system(size: 30, weight: .bold))
-                    .foregroundColor(.white)
-                    .frame(width: 54, height: 54)
-                    .background(RoundedRectangle(cornerRadius: 12).fill(brand))
+                Image(nsImage: NSApp.applicationIconImage)
+                    .resizable()
+                    .frame(width: 64, height: 64)
+                    .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 4) {
                     Text("صواب سواب").font(.title2).bold()
                     Text("أعِد نصّك إلى لغته الصحيحة بضغطة واحدة، في أي برنامج.")
