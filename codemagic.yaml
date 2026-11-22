@@ -52,8 +52,24 @@ workflows:
       - name: Set build number
         script: agvtool new-version -all $(($BUILD_NUMBER + 1))
 
-      - name: Build installer package
-        script: xcode-project build-pkg --project SawabSwap.xcodeproj --scheme SawabSwap
+      - name: Archive app
+        script: |
+          set -o pipefail
+          xcodebuild archive \
+            -project SawabSwap.xcodeproj \
+            -scheme SawabSwap \
+            -configuration Release \
+            -archivePath build/SawabSwap.xcarchive \
+            COMPILER_INDEX_STORE_ENABLE=NO | xcpretty
+
+      - name: Export installer package
+        script: |
+          set -o pipefail
+          xcodebuild -exportArchive \
+            -archivePath build/SawabSwap.xcarchive \
+            -exportPath build/macos \
+            -exportOptionsPlist "$HOME/export_options.plist" | xcpretty
+          ls -la build/macos
 
     artifacts:
       - build/macos/**/*.pkg
