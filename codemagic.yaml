@@ -68,18 +68,17 @@ workflows:
             -archivePath build/SawabSwap.xcarchive \
             COMPILER_INDEX_STORE_ENABLE=NO | xcpretty
 
-      - name: Export installer package
+      - name: Build installer package
         script: |
-          set -o pipefail
-          PLIST="$HOME/export_options.plist"
-          plutil -replace method -string app-store-connect "$PLIST"
-          plutil -replace installerSigningCertificate -string "3rd Party Mac Developer Installer" "$PLIST" || \
-            plutil -insert installerSigningCertificate -string "3rd Party Mac Developer Installer" "$PLIST"
-          plutil -p "$PLIST"
-          xcodebuild -exportArchive \
-            -archivePath build/SawabSwap.xcarchive \
-            -exportPath build/macos \
-            -exportOptionsPlist "$HOME/export_options.plist" | xcpretty
+          set -e
+          APP="$(find build/SawabSwap.xcarchive/Products/Applications -maxdepth 1 -name '*.app' | head -1)"
+          echo "App: $APP"
+          codesign -dv --verbose=2 "$APP" 2>&1 | grep -E "Authority|TeamIdentifier" || true
+          security find-identity -v -p basic
+          INSTALLER_ID="$(security find-identity -v -p basic | grep -E 'Installer' | head -1 | sed -E 's/.*"(.*)".*/\1/')"
+          echo "Installer identity: $INSTALLER_ID"
+          mkdir -p build/macos
+          productbuild --component "$APP" /Applications --sign "$INSTALLER_ID" build/macos/SawabSwap.pkg
           ls -la build/macos
 
     artifacts:
