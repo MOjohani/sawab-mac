@@ -1,0 +1,57 @@
+# Codemagic: builds «صواب سواب» in the cloud, signs it, and uploads it to App Store Connect (TestFlight).
+workflows:
+  mac-app-store:
+    name: Sawab Swap – Mac App Store
+    instance_type: mac_mini_m2
+    max_build_duration: 30
+    integrations:
+      app_store_connect: Sawab          # اسم مفتاح API كما تحفظه في Codemagic
+    environment:
+      xcode: latest
+      groups:
+        - signing                       # يحتوي على CERTIFICATE_PRIVATE_KEY
+      vars:
+        BUNDLE_ID: com.m4dcraft.sawabswap
+    scripts:
+      - name: Generate Xcode project
+        script: |
+          brew install xcodegen
+          xcodegen generate
+
+      - name: Set up keychain
+        script: keychain initialize
+
+      - name: Fetch Mac App Store signing files
+        script: |
+          app-store-connect fetch-signing-files "$BUNDLE_ID" \
+            --platform MAC_OS \
+            --type MAC_APP_STORE \
+            --certificate-key=@env:CERTIFICATE_PRIVATE_KEY \
+            --create
+
+      - name: Fetch Mac Installer Distribution certificate
+        script: |
+          app-store-connect certificates list --type MAC_INSTALLER_DISTRIBUTION \
+            --certificate-key=@env:CERTIFICATE_PRIVATE_KEY --save || \
+          app-store-connect certificates create --type MAC_INSTALLER_DISTRIBUTION \
+            --certificate-key=@env:CERTIFICATE_PRIVATE_KEY --save
+
+      - name: Add certificates to keychain
+        script: keychain add-certificates
+
+      - name: Apply signing profiles
+        script: xcode-project use-profiles
+
+      - name: Set build number
+        script: agvtool new-version -all $(($BUILD_NUMBER + 1))
+
+      - name: Build installer package
+        script: xcode-project build-pkg --project SawabSwap.xcodeproj --scheme SawabSwap
+
+    artifacts:
+      - build/macos/**/*.pkg
+      - /tmp/xcodebuild_logs/*.log
+
+    publishing:
+      app_store_connect:
+        auth: integration
