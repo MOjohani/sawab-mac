@@ -9,7 +9,7 @@ workflows:
     environment:
       xcode: latest
       groups:
-        - signing                       # يحتوي على CERTIFICATE_PRIVATE_KEY
+        - signing                       # يحتوي على CERTIFICATE_PRIVATE_KEY_B64
       vars:
         BUNDLE_ID: com.m4dcraft.sawabswap
     scripts:
@@ -19,7 +19,9 @@ workflows:
           xcodegen generate
 
       - name: Set up keychain
-        script: keychain initialize
+        script: |
+          keychain initialize
+          echo "$CERTIFICATE_PRIVATE_KEY_B64" | base64 --decode > /tmp/cert_key
 
       - name: Register bundle ID (if missing)
         script: |
@@ -31,15 +33,15 @@ workflows:
           app-store-connect fetch-signing-files "$BUNDLE_ID" \
             --platform MAC_OS \
             --type MAC_APP_STORE \
-            --certificate-key=@env:CERTIFICATE_PRIVATE_KEY \
+            --certificate-key=@file:/tmp/cert_key \
             --create
 
       - name: Fetch Mac Installer Distribution certificate
         script: |
           app-store-connect certificates list --type MAC_INSTALLER_DISTRIBUTION \
-            --certificate-key=@env:CERTIFICATE_PRIVATE_KEY --save || \
+            --certificate-key=@file:/tmp/cert_key --save || \
           app-store-connect certificates create --type MAC_INSTALLER_DISTRIBUTION \
-            --certificate-key=@env:CERTIFICATE_PRIVATE_KEY --save
+            --certificate-key=@file:/tmp/cert_key --save
 
       - name: Add certificates to keychain
         script: keychain add-certificates
