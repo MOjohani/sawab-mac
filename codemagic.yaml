@@ -65,6 +65,11 @@ workflows:
       - name: Export installer package
         script: |
           set -o pipefail
+          PLIST="$HOME/export_options.plist"
+          plutil -replace method -string app-store-connect "$PLIST"
+          plutil -replace installerSigningCertificate -string "3rd Party Mac Developer Installer" "$PLIST" || \
+            plutil -insert installerSigningCertificate -string "3rd Party Mac Developer Installer" "$PLIST"
+          plutil -p "$PLIST"
           xcodebuild -exportArchive \
             -archivePath build/SawabSwap.xcarchive \
             -exportPath build/macos \
