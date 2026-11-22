@@ -5,7 +5,7 @@ workflows:
     instance_type: mac_mini_m2
     max_build_duration: 30
     integrations:
-      app_store_connect: Sawab          # اسم مفتاح API كما تحفظه في Codemagic
+      app_store_connect: Codemagic      # اسم مفتاح API المحفوظ في Codemagic
     environment:
       xcode: latest
       groups:
@@ -20,6 +20,11 @@ workflows:
 
       - name: Set up keychain
         script: keychain initialize
+
+      - name: Register bundle ID (if missing)
+        script: |
+          app-store-connect bundle-ids create "$BUNDLE_ID" --name "Sawab Swap" --platform MAC_OS || \
+            echo "Bundle ID already exists"
 
       - name: Fetch Mac App Store signing files
         script: |
