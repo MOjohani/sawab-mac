@@ -50,7 +50,15 @@ struct MainView: View {
             GroupBox(label: Text("طريقة الاستخدام")) {
                 VStack(alignment: .leading, spacing: 8) {
                     Text("١. حدّد النص الذي كُتب بلغة غير مقصودة.")
-                    Text("٢. اضغط ⌘ Command + ⇧ Shift + K.")
+                    HStack(spacing: 8) {
+                        Text("٢. اضغط الاختصار:")
+                        Text("⌘ ⇧ K")
+                            .font(.system(.body, design: .monospaced).bold())
+                            .padding(.horizontal, 8)
+                            .padding(.vertical, 2)
+                            .background(RoundedRectangle(cornerRadius: 6).fill(Color.secondary.opacity(0.15)))
+                            .environment(\.layoutDirection, .leftToRight)
+                    }
                     Text("أو: انقر بزر الفأرة الأيمن، ثم «الخدمات»، ثم «صواب سواب».")
                         .foregroundColor(.secondary)
                     Text("لتغيير الاختصار: إعدادات لوحة المفاتيح ← الاختصارات ← الخدمات ← النصوص ← «صواب سواب».")
